@@ -1,13 +1,12 @@
-"""The variables we pull out of each note.
+"""The variables extracted from each note.
 
 Each entry is (column_name, display_name, description_the_model_sees).
 
-That third field is the only thing the prompted model ever reads about your
-variable, so it's worth fussing over. Be concrete, and use the words a
-clinician would actually write in a note. "diabetes mellitus" works. "poor
-metabolic health" gets you noise, because nobody writes that down.
+The third field is the only thing the prompted model is told about the
+variable, so it is worth some care. Use the words a clinician would write in
+the note: "diabetes mellitus" works, "poor metabolic health" does not.
 
-Want different variables? Edit this list. Nothing else has to change.
+To extract different variables, edit this list. Nothing else needs to change.
 """
 
 VARIABLES = [

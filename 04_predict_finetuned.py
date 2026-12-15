@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Step 4 (optional): turn those checkpoints loose on new notes.
+"""Step 4 (optional): run the trained checkpoints over new notes.
 
     python 04_predict_finetuned.py --notes data/example_notes.csv \
                                    --checkpoints checkpoints \
                                    --out predictions_ft.csv
 
-Output matches 01_extract_prompted.py, so 02_score.py reads either one. Note
-that a two-class encoder never says not_present. It has an opinion about every
-note whether or not the note says anything.
+The output has the same shape as 01_extract_prompted.py, so 02_score.py reads
+either one. A two-class encoder never returns not_present; it assigns positive
+or negative to every note whether or not the note addresses the variable.
 
-This is the cheap half of fine-tuning. We clocked about 110,000 notes an hour
-on a single GPU at a 4,096-token window, using under 3 GB. All the expense is
-back in step 3.
+This step is inexpensive. We measured about 110,000 notes an hour on a single
+GPU at a 4,096-token window, using under 3 GB. The cost is all in step 3.
 """
 from __future__ import annotations
 import argparse, csv, sys

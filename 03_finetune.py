@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Step 3 (optional): train an encoder on your own labelled notes.
+"""Step 3 (optional): train an encoder on your own labeled notes.
 
-One model per variable. You'll need a GPU and labels. What you get back is the
-most accurate approach we tested, and one that costs almost nothing to run once
-it's trained.
+One model per variable. Requires a GPU and labeled data. This was the most
+accurate approach in our study, and it costs very little to run once trained.
 
     python 03_finetune.py --notes data/example_notes.csv \
                           --labels data/example_labels.csv \
                           --variable dx_diabetes \
                           --out-dir checkpoints
 
-Split by patient, not by note. If a patient has three admissions and two end up
-in training while one ends up in test, the model has effectively seen the answer
-already and your test score means nothing. Pass --patient-col and this handles
-it. Leave it off and the script splits by note and complains at you about it.
+Training and test data should be divided by patient rather than by note. If a
+patient has three admissions and two fall in training while one falls in test,
+the model has effectively seen the answer and the test score is optimistic.
+Pass --patient-col to divide correctly. Without it the script divides by note
+and prints a warning.
 """
 from __future__ import annotations
 import argparse, csv, json, sys, time
@@ -106,9 +106,9 @@ def main():
             e["labels"] = torch.tensor(s.y[i])
             return e
 
-    # Inverse-frequency weights. Rare variables need this: at 3% positive an
-    # unweighted loss converges to always-negative, which scores 97% "accuracy"
-    # and is useless.
+    # Inverse-frequency weights. Rare variables need these: at 3% positive an
+    # unweighted loss converges to predicting negative for everything, which
+    # looks like 97% accuracy and extracts nothing.
     cnt = np.bincount(ytr, minlength=2).astype(float)
     w = torch.tensor((cnt.sum() / np.maximum(cnt, 1)) / 2,
                      dtype=torch.float32).cuda()

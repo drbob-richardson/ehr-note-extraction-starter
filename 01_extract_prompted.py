@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Step 1: ask a model about each note. No training required.
 
-Takes a CSV of notes, asks one question per note per variable, writes a CSV of
-answers.
+Takes a CSV of notes, asks one question per note per variable, and writes a CSV
+of answers.
 
     python 01_extract_prompted.py --notes data/example_notes.csv \
                                   --out predictions.csv
 
-You need a model running locally first; serve.sh starts one.
+A model has to be running locally first. serve.sh starts one.
 
-A warning about --base-url. Clinical notes are PHI. Don't point this at a
-commercial API unless your vendor agreement and your privacy office have both
-signed off in writing. It defaults to localhost for a reason.
+Clinical notes are protected health information, so --base-url should not point
+at a commercial API unless your vendor agreement and privacy office both permit
+it in writing. It defaults to localhost.
 """
 from __future__ import annotations
 import argparse, csv, sys, time

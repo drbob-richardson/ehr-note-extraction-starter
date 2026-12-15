@@ -1,33 +1,32 @@
 #!/usr/bin/env python3
-"""Step 2: see how the predictions did.
+"""Step 2: score the predictions against your labels.
 
     python 02_score.py --preds predictions.csv --labels data/example_labels.csv
 
-This reports agreement, not accuracy, and the difference is not pedantry. If a
-clinical reviewer read your notes and labelled what they saw, you have a
-reference standard and "accuracy" is the right word. If your labels came from
-claims or a problem list, you have a comparator instead, and a disagreement
-tells you the two sources differ without telling you which one is wrong. A code
-can be perfectly correct about a condition the note never mentions.
+This reports agreement rather than accuracy. If a clinical reviewer read the
+notes and labeled what they saw, you have a reference standard and "accuracy"
+is the right word. If the labels came from claims or a problem list, you have a
+comparator, and a disagreement shows only that the two sources differ, not
+which one is wrong. A code can be correct about a condition the note never
+mentions.
 
 What each column means:
 
   PPA    Positive percent agreement. Of the records your labels call positive,
-         how many did the model also call positive? This is recall under a
-         different name, and the name change is the point: it reminds you the
-         thing you're comparing against isn't ground truth.
-  NPA    Same idea for the negatives.
-  PPA-C  The same two numbers, but only over notes where the model actually
-  NPA-C  committed to an answer. Drops not_present. Tells you how it does when
-         it does speak up.
-  APP    Of the records the model called positive, how many do your labels
-         agree on? This one only means something if your evaluation sample has
-         natural prevalence. Balance or enrich the sample and it inflates, so
-         you get n/a unless you pass --random to say the sample is natural.
-  NPR    How often the model declined to answer.
-  Kappa  Cohen's kappa, with not_present folded into negative, since that's how
-         a yes/no pipeline would actually ship it. Chance-corrected, so this is
-         the number to use when comparing variables with different prevalence.
+         the share the model also called positive. This is recall, renamed
+         because the comparator may not be ground truth.
+  NPA    The same for the records your labels call negative.
+  PPA-C  Both figures again, restricted to notes where the model committed to
+  NPA-C  an answer. Drops not_present, and shows how the model performs when it
+         does answer.
+  APP    Of the records the model called positive, the share your labels agree
+         on. This is only meaningful when the evaluation sample has natural
+         prevalence; balancing or enriching the sample inflates it, so it
+         reports n/a unless you pass --random.
+  NPR    The share of records the model declined to answer.
+  Kappa  Cohen's kappa, with not_present counted as negative, which is how a
+         yes/no pipeline would deploy it. Chance-corrected, so this is the
+         figure to use when comparing variables with different prevalence.
 """
 from __future__ import annotations
 import argparse, csv, sys
