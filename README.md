@@ -6,31 +6,29 @@ for Electronic Health Records*.
 Four short scripts for pulling variables such as "does this note document
 diabetes" out of clinical notes. They read and write CSV files and have no
 configuration beyond file paths. The aim is to get a team to a real result on
-its own notes quickly, not to reproduce the study.
+its own notes quickly.
 
-The full research pipeline, with thirteen variables and six models, is
-distributed with the report.
+The report has the study design, the per-variable results and the model
+comparisons. This repository is only the process: what to run, in what order,
+and what you need in place first.
 
 ## Which approach to use
 
 There are two, and the choice depends on whether you have labeled data.
 
 A prompted model answers a question about each note with no training at all,
-and can be running in about an hour. In our study this reached a mean kappa of
-0.73 against the coded record across thirteen variables. It is worth starting
-here regardless of where you expect to end up, since it shows whether the
-information you want is written in your notes before you spend anything on
-labeling.
+and can be running in about an hour. Start here regardless of where you expect
+to end up. It shows whether the information you want is written in your notes
+before you spend anything on labeling, and it gives you something to compare
+against later.
 
 A fine-tuned encoder is trained on your own labeled notes, one model per
-variable. It was the most accurate approach we tested, at a mean kappa of 0.76,
-and it is far cheaper to run once trained. It needs labels and about two
-GPU-hours of training per variable.
+variable. It was the more accurate of the two in our study and is far cheaper to
+run once trained, but it needs labeled training data and about two GPU-hours of
+training per variable.
 
-Model size mattered less than we expected. MedGemma 27B, built specifically for
-medicine, scored 0.72, slightly below Qwen3-8B at 0.73, and we saw the same
-pattern at 4B. Additional budget is better spent on labeling than on a larger
-model.
+Both produce the same output format and are scored by the same script, so you
+can compare them directly on your own data.
 
 ## Data
 
@@ -55,16 +53,15 @@ SYN001,P001,1,1,0
 
 A prompted run needs no training labels and 500 to 1,000 labeled notes to
 evaluate against. Fine-tuning needs that same evaluation set plus a few thousand
-labeled notes per variable. We trained on 20,000, though most of the gain came
-well before that.
+labeled notes per variable.
 
 Where the labels came from determines what you can claim from them. Labels taken
 from claims or a problem list are a comparator rather than a reference standard.
-When the model and the code disagree, either one can be wrong, and in our data a
-substantial number of code-positive admissions had notes that never mentioned
-the condition. Labels produced by a clinical reviewer reading the notes
-themselves are a reference standard, and only then is "accuracy" the right word.
-This is why `02_score.py` reports agreement statistics instead.
+When the model and the code disagree, either one can be wrong, since a code can
+be correct about a condition the note never mentions. Labels produced by a
+clinical reviewer reading the notes themselves are a reference standard, and
+only then is "accuracy" the right word. This is why `02_score.py` reports
+agreement statistics instead.
 
 Reviewers should be able to record three values rather than two: documented
 positive, explicitly negative, and not documented. Collapsing the third into the
@@ -87,7 +84,7 @@ Measured on NVIDIA L40S cards with 48 GB, per GPU:
 | Fine-tune one variable | 1 GPU, 40 GB or more | about 2 hours on 20,000 notes, 4,096-token window |
 | Run a fine-tuned encoder | 1 GPU and 3 GB, or a laptop CPU for small jobs | about 100,000 notes/hour per variable |
 
-A pilot on 1,000 notes needs one rented GPU for an afternoon. Fine-tuning all
+A pilot on 1,000 notes needs one rented GPU for an afternoon. Fine-tuning
 thirteen variables came to roughly 28 GPU-hours, which is one card over a long
 weekend or four cards overnight. Everything after training is cheap enough to
 ignore. Cloud rental is sufficient throughout, so there is no need to buy
@@ -103,9 +100,9 @@ open-weight.
 
 A fine-tuned checkpoint has learned from your notes and carries the same
 restrictions they do, so it should not be published or uploaded to a model hub.
-De-identification may also have removed information you are counting on. In our
-data, social history was redacted thoroughly enough that smoking and alcohol
-could not be extracted by any model at any size.
+De-identification may also have removed information you are counting on, so it
+is worth checking that the fields you need survived it before planning around
+them.
 
 ## Running it
 
@@ -139,26 +136,21 @@ python 04_predict_finetuned.py --notes notes.csv --out predictions_ft.csv
 python 02_score.py --preds predictions_ft.csv --labels labels.csv --random
 ```
 
-## Results from the study
+## Reading the output
 
-Mean kappa over thirteen variables, against the coded record:
+Look at each variable on its own. A single average across variables will hide
+the ones that are not working, and the spread between your best and worst
+variable is likely to be wider than the difference between any two models.
 
-| Approach | Kappa |
-|---|---|
-| BioClinical ModernBERT, fine-tuned | 0.76 |
-| Qwen3-8B, prompted | 0.73 |
-| MedGemma 27B, prompted | 0.72 |
-| Keyword baseline | 0.58 |
+Write a simple keyword search for a variable and score it the same way.
+`02_score.py` will read any predictions file in the same format, so a regular
+expression baseline costs very little to produce. If a model only modestly
+outperforms it, that is worth knowing before anyone builds a pipeline.
 
-These averages conceal a wide spread. Per variable, agreement ranged from 0.90
-for therapeutic anticoagulants down to 0.53 for medication nonadherence. Current
-conditions and active therapies extracted well, while prior conditions and
-adherence did not. Run your own evaluation rather than relying on these figures,
-and expect at least one variable you care about to fall in the lower group.
-
-The keyword baseline at 0.58 is a useful reference point. If a model only
-modestly outperforms regular expressions on a variable, that is worth saying
-before anyone builds a pipeline around it.
+Check the not-present rate alongside the agreement figures. A model that
+declines to answer often can still look acceptable on the records where it does
+answer, and the two numbers together describe how much of the work it is
+actually doing.
 
 ## Files
 
