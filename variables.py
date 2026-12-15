@@ -1,13 +1,13 @@
-"""The variables this starter kit extracts.
+"""The variables we pull out of each note.
 
-Each entry is (column_name, display_name, description_used_in_the_prompt).
+Each entry is (column_name, display_name, description_the_model_sees).
 
-The description is the only thing the prompted model sees, so it is worth
-editing carefully. Keep it concrete, name the thing a clinician would write,
-and do not ask the model to infer. "diabetes mellitus" works; "poor metabolic
-health" does not.
+That third field is the only thing the prompted model ever reads about your
+variable, so it's worth fussing over. Be concrete, and use the words a
+clinician would actually write in a note. "diabetes mellitus" works. "poor
+metabolic health" gets you noise, because nobody writes that down.
 
-To extract your own variables, edit this list. Nothing else needs to change.
+Want different variables? Edit this list. Nothing else has to change.
 """
 
 VARIABLES = [

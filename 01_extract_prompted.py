@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Step 1: extract variables from notes with a prompted model. No training.
+"""Step 1: ask a model about each note. No training required.
 
-Reads a CSV of notes, asks a locally served model one question per note per
-variable, and writes a CSV of predictions.
+Takes a CSV of notes, asks one question per note per variable, writes a CSV of
+answers.
 
     python 01_extract_prompted.py --notes data/example_notes.csv \
                                   --out predictions.csv
 
-The model must be served locally (see serve.sh). Clinical notes are PHI: do
-not point --base-url at a commercial API unless your agreement with that
-vendor and your IRB or privacy office both allow it. The default is localhost.
+You need a model running locally first; serve.sh starts one.
+
+A warning about --base-url. Clinical notes are PHI. Don't point this at a
+commercial API unless your vendor agreement and your privacy office have both
+signed off in writing. It defaults to localhost for a reason.
 """
 from __future__ import annotations
 import argparse, csv, sys, time

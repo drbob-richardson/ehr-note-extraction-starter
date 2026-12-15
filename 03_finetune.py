@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Step 3 (optional): fine-tune an encoder on your own labelled notes.
+"""Step 3 (optional): train an encoder on your own labelled notes.
 
-One model per variable. Needs a GPU and labelled data; in exchange it was the
-most accurate approach in our study and costs almost nothing to run afterwards.
+One model per variable. You'll need a GPU and labels. What you get back is the
+most accurate approach we tested, and one that costs almost nothing to run once
+it's trained.
 
     python 03_finetune.py --notes data/example_notes.csv \
                           --labels data/example_labels.csv \
                           --variable dx_diabetes \
                           --out-dir checkpoints
 
-Split by patient, never by note. If one patient has several admissions and
-some land in train while others land in test, the model sees the answer during
-training and your test score is optimistic. Pass --patient-col to split
-correctly; without it this script splits by note and says so loudly.
+Split by patient, not by note. If a patient has three admissions and two end up
+in training while one ends up in test, the model has effectively seen the answer
+already and your test score means nothing. Pass --patient-col and this handles
+it. Leave it off and the script splits by note and complains at you about it.
 """
 from __future__ import annotations
 import argparse, csv, json, sys, time

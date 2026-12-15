@@ -1,54 +1,52 @@
-# Extracting actuarial variables from clinical notes: a starter kit
+# Pulling actuarial variables out of clinical notes
 
 Companion code for Society of Actuaries Project AIT183, *Large Language Models
-for Electronic Health Records*. It is deliberately small. Four scripts, plain
-CSV in and plain CSV out, no framework to learn. The point is to get a first
-honest number on your own notes in an afternoon, not to reproduce the study.
+for Electronic Health Records*.
 
-If you want the full research pipeline, the tables, or the fine-tuned
-checkpoints, those live with the report. This repository is the on-ramp.
+Four scripts. CSV in, CSV out. Nothing to configure beyond a file path, and no
+framework to learn. You should be able to get a real number on your own notes
+in an afternoon.
 
-## Which path to take
+This isn't the research pipeline. That one has thirteen variables, six models,
+a synthetic corpus and a lot of bookkeeping, and it lives with the report. This
+is just the on-ramp.
 
-There are two, and the choice is mostly about whether you have labels.
+## Two ways in
 
-**Path A, prompted model.** An open-weight general model answers a question
-about each note. No training, no labelled data, running in about an hour. In
-our study this reached a mean kappa of 0.73 against the coded record across 13
-variables. Start here, always: it tells you whether the information you want is
-even in your notes before you invest in anything else.
+Which one you pick comes down to whether you have labels.
 
-**Path B, fine-tuned encoder.** You train a small model per variable on your
-own labelled notes. Best accuracy in our study, a mean kappa of 0.76, and once
-trained it is roughly a hundred times cheaper to run than Path A. It needs
-labelled data and about two GPU-hours per variable to train.
+**Prompted model.** An open-weight model reads each note and answers a
+question about it. No training, no labelled data, up and running in an hour. In
+our study this landed at a mean kappa of 0.73 against the coded record across
+thirteen variables. Start here no matter what you eventually plan to do, because
+it answers the question that comes before everything else: is the information
+you want actually written in these notes?
 
-A finding worth knowing before you spend money: **a bigger model did not help.**
-A 27-billion-parameter medical model scored 0.72, below an 8-billion-parameter
-general model at 0.73. Across 4B, 8B and 27B the ranking never moved. Buy
-labels, not parameters.
+**Fine-tuned encoder.** You train a small model per variable on labelled notes
+of your own. This was the most accurate approach we tested, mean kappa 0.76, and
+once it's trained it costs almost nothing to run. The catch is the labels, plus
+roughly two GPU-hours of training per variable.
+
+One result worth knowing before you start shopping: bigger models did not help.
+MedGemma 27B, built specifically for medicine, scored 0.72. Qwen3-8B, a general
+model a third the size, scored 0.73. We saw the same thing at 4B. If you have
+money to spend, spend it on labels.
 
 ## What you need
 
 ### Data
 
-| | Path A, prompted | Path B, fine-tuned |
-|---|---|---|
-| Notes to process | any number | any number |
-| Labelled notes for training | none | 2,000 or more per variable helps; we used 20,000 |
-| Labelled notes for evaluation | 500 to 1,000 | 500 to 1,000 |
+Two CSV files. That's the whole interface.
 
-Two CSV files, and that is the whole interface.
-
-`notes.csv` needs `note_id` and `text`. Add `subject_id` if one patient can
-appear more than once, which in claims-linked data they almost always can.
+`notes.csv` wants `note_id` and `text`. Include `subject_id` too if a patient
+can show up more than once, which in claims-linked data they nearly always can.
 
 ```
 note_id,subject_id,text
 SYN001,P001,"Discharge Summary. 64 year old admitted with cellulitis..."
 ```
 
-`labels.csv` needs `note_id` and one 0/1 column per variable, named to match
+`labels.csv` wants `note_id` and a 0/1 column per variable, named to match
 `variables.py`.
 
 ```
@@ -56,81 +54,85 @@ note_id,subject_id,dx_diabetes,rx_statin,dx_copd
 SYN001,P001,1,1,0
 ```
 
-Three things about labels decide whether your evaluation means anything.
+How many you need depends on the path. For a prompted run, none for training
+and 500 to 1,000 labelled notes to evaluate against. For fine-tuning, the same
+evaluation set plus a few thousand labelled notes per variable for training. We
+trained on 20,000 and the curve was still rising slowly, but the gains past a
+few thousand were small.
 
-**Where they came from.** Labels pulled from claims or a problem list are a
-*comparator*, not a reference standard. When the model and the code disagree,
-either one can be right, and in our data a substantial share of code-positive
-admissions had notes that did not support the code at all. Labels read off the notes themselves by a
-clinical reviewer are a reference standard, and only then can you say
-"accuracy". `02_score.py` reports agreement statistics for this reason.
+Three things about those labels matter more than anything else in this repo.
 
-**Three values, not two.** A reviewer should be able to say *documented
-positive*, *explicitly negative*, and *not documented*. Collapsing the third
-into the second is the single most common way these evaluations mislead, and
-it is why `02_score.py` reports a not-present rate.
+**Know where they came from.** If your labels are claims codes or problem-list
+entries, they are a *comparator*, not a reference standard. When the model and
+the code disagree, either one can be wrong, and in our data a lot of
+code-positive admissions had notes that never mentioned the condition. Calling
+that a model error is a mistake. If a clinical reviewer read the notes and
+labelled what they saw, then you have a reference standard and you can say
+"accuracy". Otherwise you're measuring agreement, which is why `02_score.py`
+reports agreement.
 
-**Split by patient, not by note.** If a patient has three admissions and two
-land in training while one lands in test, your test score is fiction. Pass
-`--patient-col subject_id`.
+**Give reviewers three buttons, not two.** Documented positive, explicitly
+negative, and not documented. Folding that third option into "negative" is the
+most common way one of these evaluations ends up lying to you, and it's why the
+scorer tracks how often the model declines to answer.
+
+**Split by patient, not by note.** Three admissions for one patient, two in
+training and one in test, and your test score is fiction. Pass
+`--patient-col subject_id` and the script handles it.
 
 ### Hardware
 
-Measured on NVIDIA L40S cards with 48 GB. Figures are per GPU.
+Measured on L40S cards with 48 GB, per GPU:
 
-| Task | Needs | Throughput |
+| Task | Needs | Speed |
 |---|---|---|
-| Serve an 8B model (Path A) | 1 GPU, 24 GB or more | about 1,000 notes an hour at 13 questions each |
-| Serve a 27B model | 2 GPUs | about 370 notes an hour |
-| Fine-tune one variable (Path B) | 1 GPU, 40 GB or more | about 2 hours for 20,000 notes at a 4,096-token window |
-| Run a fine-tuned encoder | 1 GPU, 3 GB, or a laptop CPU for small batches | about 100,000 notes an hour per variable |
+| Serve an 8B model | 1 GPU, 24 GB+ | ~1,000 notes/hour at 13 questions each |
+| Serve a 27B model | 2 GPUs | ~370 notes/hour |
+| Fine-tune one variable | 1 GPU, 40 GB+ | ~2 hours on 20,000 notes, 4,096-token window |
+| Run a fine-tuned encoder | 1 GPU and 3 GB, or a laptop CPU for small jobs | ~100,000 notes/hour per variable |
 
-So a pilot on 1,000 notes needs one rentable GPU for an afternoon. A full
-fine-tune of 13 variables is about 28 GPU-hours, which is a long weekend on one
-card or an overnight run on four. Scoring and inference are nearly free; the
-training is the only real expense.
+A thousand-note pilot is one rented GPU for an afternoon. Fine-tuning all
+thirteen variables came to about 28 GPU-hours, which is one card over a long
+weekend or four cards overnight. Everything after training is close to free. You
+do not need to buy hardware to find out whether this works.
 
-Cloud GPU rental is the normal way in. You do not need to buy hardware to find
-out whether this works for you.
+### The thing that actually constrains you
 
-### The constraint that drives all of this
+Clinical notes are PHI, so you can't send them to a commercial model API unless
+your vendor agreement and your privacy office both say you can in writing. Ours
+forbids it outright. That one fact is why every script here points at
+`localhost` and why the models are open-weight. The notes stay on your network.
 
-**Clinical notes are protected health information, so they cannot be sent to a
-commercial model API** unless your agreement with that vendor and your privacy
-office both explicitly allow it. Our own data use agreement prohibits it
-outright. That single fact is why every script here points at `localhost` by
-default and why the models are open-weight: the notes never leave your network.
+Two things people trip over. A fine-tuned checkpoint has learned from your notes
+and carries the same restrictions they do, so don't publish it or push it to a
+model hub. And de-identification will have removed things you may be counting
+on. In our data, social history was scrubbed hard enough that smoking and
+alcohol were simply not recoverable, by any model, at any size.
 
-Two consequences people miss. A fine-tuned checkpoint has learned from your
-notes and inherits their restrictions, so do not publish it or upload it to a
-model hub. And de-identification removes information you may be counting on:
-in our data, social history was redacted to the point that smoking and alcohol
-variables could not be extracted at all, no matter which model we used.
-
-## Quickstart
+## Getting started
 
 ```bash
 git clone https://github.com/drbob-richardson/ehr-note-extraction-starter
 cd ehr-note-extraction-starter
 pip install -r requirements.txt
 
-# 1. serve an open-weight model locally (needs a GPU and vLLM)
+# serve a model locally (needs a GPU and vLLM)
 ./serve.sh
 
-# 2. extract, starting with the 12 synthetic example notes
+# extract, using the 12 synthetic notes that ship with the repo
 python 01_extract_prompted.py --notes data/example_notes.csv --out predictions.csv
 
-# 3. score against the example labels
+# see how it did
 python 02_score.py --preds predictions.csv --labels data/example_labels.csv --random
 ```
 
-Then swap in your own two CSVs and edit `variables.py`. That file holds the
-variable list and the one-line description of each that the model actually
-sees, which is the highest-leverage thing in the repository. Keep descriptions
-concrete and name what a clinician would write. "diabetes mellitus" works;
-"poor metabolic health" does not.
+Once that runs, point it at your own two CSVs and open `variables.py`. That file
+holds your variable list and the one-line description of each that the model
+actually sees, and it's the highest-leverage thing here by a wide margin. Be
+concrete. Name what a clinician would write. "diabetes mellitus" works; "poor
+metabolic health" gets you noise.
 
-Optionally, with labelled data and a GPU:
+With labels and a GPU:
 
 ```bash
 python 03_finetune.py --notes notes.csv --labels labels.csv \
@@ -141,7 +143,7 @@ python 02_score.py --preds predictions_ft.csv --labels labels.csv --random
 
 ## What to expect
 
-From the study, mean over 13 variables against the coded record:
+Mean kappa over thirteen variables, against the coded record:
 
 | Approach | Kappa |
 |---|---|
@@ -150,30 +152,30 @@ From the study, mean over 13 variables against the coded record:
 | MedGemma 27B, prompted | 0.72 |
 | Keyword baseline | 0.58 |
 
-Per variable the spread is much wider than the averages suggest, from 0.90 for
-therapeutic anticoagulants down to 0.53 for medication nonadherence. Current
-conditions and active therapies extract well. Prior conditions and adherence do
-not. Expect to run your own evaluation rather than inherit ours, and expect at
-least one variable you care about to land in the bottom group.
+Those averages hide more than they show. Per variable we ranged from 0.90 on
+therapeutic anticoagulants down to 0.53 on medication nonadherence. Current
+conditions and active therapies come out well. Prior conditions and adherence
+don't. Run your own evaluation instead of inheriting ours, and go in expecting
+at least one variable you care about to land in the bad group.
 
-Also worth calibrating against: the keyword baseline at 0.58 is not nothing. If
-a model only beats regular expressions by a little on your variable, say so out
-loud before building a pipeline around it.
+Keep an eye on that last row, too. A keyword baseline got 0.58. If a model only
+beats regular expressions by a few points on the variable you care about, say so
+before anyone builds a pipeline around it.
 
-## Files
+## What's in here
 
-| File | What it does |
+| File | |
 |---|---|
-| `variables.py` | the variable list and prompt descriptions; edit this first |
-| `01_extract_prompted.py` | Path A. Notes in, predictions out, no training |
+| `variables.py` | your variables and their prompt descriptions; start here |
+| `01_extract_prompted.py` | notes in, predictions out, no training |
 | `02_score.py` | agreement statistics for either path |
-| `03_finetune.py` | Path B. Trains one encoder per variable |
+| `03_finetune.py` | trains one encoder per variable |
 | `04_predict_finetuned.py` | runs those checkpoints over new notes |
 | `serve.sh` | starts a local vLLM endpoint |
-| `data/` | 12 synthetic example notes and labels, written by hand for this repo |
+| `data/` | 12 synthetic notes and labels, written by hand for this repo |
 
-The example notes are invented for illustration. They contain no real patient
-data and no text from MIMIC-IV or any other corpus.
+The example notes are made up. There's no real patient data in here and no text
+from MIMIC-IV or anywhere else.
 
 ## Citing
 
