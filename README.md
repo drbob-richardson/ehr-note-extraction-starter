@@ -151,8 +151,3 @@ python 02_score.py --preds predictions_ft.csv --labels labels.csv --random
 
 The example notes were invented for illustration. They contain no real patient
 data and no text from MIMIC-IV or any other corpus.
-
-## Citation
-
-Richardson, R., et al. *Large Language Models for Electronic Health Records.*
-Society of Actuaries Research Institute, Project AIT183, 2026.
