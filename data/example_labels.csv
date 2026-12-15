@@ -1,0 +1,13 @@
+note_id,subject_id,dx_dialysis,rx_anticoag_therapeutic,rx_statin,dx_diabetes,dx_heart_failure,dx_ckd_esrd,dx_copd,dx_metastatic_cancer,dx_hospice_palliative,dx_nonadherence
+SYN001,P001,0,0,1,1,0,1,0,0,0,0
+SYN002,P002,0,1,0,0,1,0,0,0,0,0
+SYN003,P003,1,0,0,0,0,1,0,0,0,0
+SYN004,P004,0,0,1,0,0,0,1,0,0,0
+SYN005,P005,0,0,0,0,0,0,0,0,0,0
+SYN006,P006,0,0,0,0,0,0,0,1,1,0
+SYN007,P007,0,0,0,1,0,0,0,0,0,1
+SYN008,P008,0,0,0,0,0,0,0,0,0,0
+SYN009,P009,0,0,1,0,0,1,0,0,0,0
+SYN010,P010,0,0,0,1,1,0,0,0,0,1
+SYN011,P011,0,0,0,0,0,0,0,0,0,0
+SYN012,P012,0,0,1,0,0,1,1,0,0,0

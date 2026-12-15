@@ -1,0 +1,13 @@
+# Step 1 (prompted extraction) and step 2 (scoring) need only this:
+openai>=1.40
+
+# Step 2 scoring is pure standard library plus nothing. Steps 3 and 4
+# (fine-tuning and encoder inference) need the following, and a GPU:
+# torch>=2.4
+# transformers>=4.48
+# scikit-learn>=1.4
+# numpy>=1.26
+# accelerate>=0.34
+
+# To serve a model locally for step 1, install vLLM in its own environment:
+# vllm>=0.6

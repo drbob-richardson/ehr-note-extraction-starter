@@ -1,0 +1,12 @@
+# Never commit notes, labels derived from notes, predictions or checkpoints.
+data/*
+!data/example_notes.csv
+!data/example_labels.csv
+checkpoints/
+predictions*.csv
+*.parquet
+__pycache__/
+*.pyc
+.env
+.venv/
+venv/
